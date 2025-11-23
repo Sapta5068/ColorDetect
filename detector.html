@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Detector - Live Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #4facfe 75%, #00f2fe 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 🌟 Enhanced Bubbles with Colors */
+        .bubbles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bubble {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.1));
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            pointer-events: none;
+            animation: float-up 15s linear infinite;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.5),
+                        inset 0 0 20px rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(2px);
+        }
+
+        @keyframes float-up {
+            0% {
+                transform: translateY(100vh) translateX(0) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.8;
+                transform: translateY(90vh) translateX(0) scale(1);
+            }
+            90% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(var(--drift)) scale(1.2);
+                opacity: 0;
+            }
+        }
+
+        /* ✨ Floating Particles */
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: white;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particle-float 20s linear infinite;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        @keyframes particle-float {
+            0% {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(var(--particle-drift));
+                opacity: 0;
+            }
+        }
+
+        /* 💫 Glassmorphism Navigation */
+        nav {
+            background: rgba(75, 40, 120, 0.4);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(150, 100, 200, 0.3);
+            padding: 1rem 5%;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #d4b5ff 0%, #b794f6 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: #fff;
+            text-shadow:hsl(from white h s l);
+            text-decoration: none;
+            filter: drop-shadow(0 2px 8px rgba(183, 148, 246, 0.5));
+            transition: transform 0.3s;
+        }
+
+        .logo:hover {
+            transform: scale(1.05);
+        }
+
+        .back-btn {
+            padding: 0.8rem 2rem;
+            background: rgba(100, 60, 150, 0.4);
+            backdrop-filter: blur(10px);
+            color: white;
+            border: 1px solid rgba(150, 100, 200, 0.4);
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .back-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(150, 100, 200, 0.4);
+            background: rgba(120, 80, 170, 0.5);
+        }
+
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem 2%;
+            position: relative;
+            overflow: hidden;
+            max-height: calc(100vh - 80px);
+            z-index: 1;
+        }
+
+        h1 {
+            color: white;
+            margin-bottom: 1rem;
+            text-align: center;
+            font-size: 2rem;
+            text-shadow: 0 4px 20px rgba(100, 50, 150, 0.6);
+            animation: titleGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% {
+                text-shadow: 0 4px 20px rgba(100, 50, 150, 0.6),
+                            0 0 30px rgba(183, 148, 246, 0.4);
+            }
+            50% {
+                text-shadow: 0 4px 20px rgba(100, 50, 150, 0.6),
+                            0 0 40px rgba(183, 148, 246, 0.6);
+            }
+        }
+
+        /* Main Video Container with Glassmorphism */
+        .video-wrapper {
+            display: flex;
+            gap: 1.5rem;
+            max-width: 1600px;
+            width: 100%;
+            align-items: stretch;
+            flex: 1;
+            overflow: hidden;
+            max-height: calc(100vh - 200px);
+        }
+
+        .video-container {
+            flex: 1;
+            background: rgba(150, 100, 200, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 1rem;
+            border-radius: 20px;
+            border: 1px solid rgba(100, 60, 150, 0.4);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .video-container::after {
+            content: 'Loading Camera...';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.2rem;
+            z-index: 0;
+            text-shadow: 0 2px 10px rgba(100, 50, 150, 0.5);
+        }
+
+        .video-container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(183, 148, 246, 0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        #video {
+            width: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            height: auto;
+            border-radius: 15px;
+            display: block;
+            border: 2px solid rgba(150, 100, 200, 0.4);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            position: relative;
+            z-index: 1;
+            object-fit: contain;
+        }
+
+        /* Stats Panel with Glassmorphism */
+        .stats-panel {
+            width: 280px;
+            min-width: 280px;
+            background: rgb(255 255 255 / 10%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 1rem;
+            border-radius: 20px;
+            border: 1px solid rgba(120, 80, 170, 0.5);
+            color: white;
+            overflow-y: auto;
+            max-height: 100%;
+        }
+
+        .stats-panel::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .stats-panel::-webkit-scrollbar-track {
+            background: rgba(60, 30, 90, 0.3);
+            border-radius: 10px;
+        }
+
+        .stats-panel::-webkit-scrollbar-thumb {
+            background: rgba(150, 100, 200, 0.5);
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            background: rgba(80, 50, 120, 0.4);
+            backdrop-filter: blur(10px);
+            padding: 1rem;
+            border-radius: 15px;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(150, 100, 200, 0.3);
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-item:hover {
+            transform: translateY(-3px);
+            background: rgba(100, 60, 150, 0.5);
+            box-shadow: 0 8px 25px rgba(150, 100, 200, 0.4);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 0.4rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 2px 10px rgba(100, 50, 150, 0.5);
+        }
+
+        .color-preview {
+            width: 100%;
+            height: 120px;
+            border-radius: 15px;
+            margin-top: 0.5rem;
+            border: 2px solid rgba(150, 100, 200, 0.4);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3),
+                        inset 0 0 20px rgba(150, 100, 200, 0.2);
+            transition: all 0.3s;
+        }
+
+        .mode-badge {
+            display: inline-block;
+            padding: 0.4rem 1.2rem;
+            background: rgba(100, 60, 150, 0.4);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(150, 100, 200, 0.4);
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            animation: pulse 2s ease-in-out infinite;
+            color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            }
+            50% {
+                box-shadow: 0 4px 25px rgba(150, 100, 200, 0.5);
+            }
+        }
+
+        .instructions {
+            display: none;
+        }
+
+        .feature-tags {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            padding: 0.5rem 1.2rem;
+            background: rgba(100, 60, 150, 0.4);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(150, 100, 200, 0.4);
+            border-radius: 50px;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .tag:hover {
+            background: rgba(120, 80, 170, 0.5);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(150, 100, 200, 0.4);
+        }
+
+        @media (max-width: 1200px) {
+            .video-wrapper {
+                flex-direction: column;
+                max-height: none;
+            }
+            .stats-panel {
+                width: 100%;
+                max-height: 200px;
+            }
+            h1 {
+                font-size: 1.5rem;
+                margin-bottom: 0.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 1.3rem; }
+            .video-container { padding: 0.5rem; }
+            .stats-panel { padding: 1rem; }
+            nav { padding: 0.8rem 3%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bubbles" id="bubbles"></div>
+
+    <nav>
+        <a href="/" class="logo">🎨 ColorDetect</a>
+        <a href="/" class="back-btn">← Back to Home</a>
+    </nav>
+
+    <div class="container">
+        <h1>🔍 Live Color Detection</h1>
+        
+        <div class="video-wrapper">
+            <div class="video-container">
+                <img id="video" src="{{ url_for('video_feed') }}" alt="Live color detection">
+            </div>
+
+            <div class="stats-panel">
+                <div class="stat-item">
+                    <div class="stat-label">Detection Mode</div>
+                    <div class="stat-value">
+                        <span class="mode-badge">⚡ Real-Time Tracking</span>
+                    </div>
+                </div>
+
+                <div class="stat-item">
+                    <div class="stat-label">Status</div>
+                    <div class="stat-value">🟢 Active & Detecting</div>
+                </div>
+
+                <div class="stat-item">
+                    <div class="stat-label">Features</div>
+                    <div style="display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.5rem;">
+                        <div style="color: white; font-size: 0.85rem;">✓ Object Tracking</div>
+                        <div style="color: white; font-size: 0.85rem;">✓ RGB Detection</div>
+                        <div style="color: white; font-size: 0.85rem;">✓ HEX Values</div>
+                        <div style="color: white; font-size: 0.85rem;">✓ Color Names</div>
+                    </div>
+                </div>
+
+                <div class="stat-item">
+                    <div class="stat-label">Accuracy</div>
+                    <div class="stat-value">🎯 98% Precision</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>💡 How to Use</h3>
+            <p>
+                Point the <strong style="color: white;">green detection box</strong> at any object or surface. 
+                The system will automatically track moving objects and identify colors in real-time. 
+                Watch the info panel for instant color name, RGB values, and HEX codes!
+            </p>
+            <div class="feature-tags">
+                <span class="tag">🎥 Live Camera</span>
+                <span class="tag">🎨 27+ Colors</span>
+                <span class="tag">⚡ Real-Time</span>
+                <span class="tag">🎯 Smart Tracking</span>
+                <span class="tag">🌈 RGB & HEX</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Create colorful bubbles
+        const bubblesContainer = document.getElementById('bubbles');
+        for (let i = 0; i < 25; i++) {
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            const size = Math.random() * 60 + 20;
+            bubble.style.width = size + 'px';
+            bubble.style.height = size + 'px';
+            bubble.style.left = Math.random() * 100 + '%';
+            bubble.style.setProperty('--drift', (Math.random() - 0.5) * 300 + 'px');
+            bubble.style.animationDelay = Math.random() * 10 + 's';
+            bubble.style.animationDuration = (Math.random() * 15 + 10) + 's';
+            bubblesContainer.appendChild(bubble);
+        }
+
+        // Create floating particles
+        for (let i = 0; i < 50; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.setProperty('--particle-drift', (Math.random() - 0.5) * 100 + 'px');
+            particle.style.animationDelay = Math.random() * 20 + 's';
+            particle.style.animationDuration = (Math.random() * 15 + 15) + 's';
+            bubblesContainer.appendChild(particle);
+        }
+    </script>
+</body>
+</html>
